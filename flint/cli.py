@@ -2,9 +2,12 @@ from pydantic import ValidationError
 from rich.console import Console
 from rich.panel import Panel
 
+from langchain_core.messages import HumanMessage
 
 from flint.core.config import Settings
 from flint.llm.factory import create_model
+from flint.memory.history import ConversationHistory
+from flint.llm.streaming import stream_response
 
 console = Console()
 
@@ -26,7 +29,7 @@ def get_user_input() -> str:
     return console.input("[bold cyan]❯ [/bold cyan]").strip()
 
 
-def handle_command(command: str) -> bool:
+def handle_command(command: str, history: ConversationHistory) -> bool:
     if command == "/exit":
         return False
 
@@ -34,6 +37,11 @@ def handle_command(command: str) -> bool:
         console.print("[bold]Available commands[/bold]")
         console.print("  [cyan]/help[/cyan]  Show available commands")
         console.print("  [cyan]/exit[/cyan]  Exit Flint")
+        console.print("  [cyan]/clear[/cyan]  Clear Conversation history")
+
+    elif command == "/clear":
+        history.clear()
+        console.print("[green]Conversation cleared.[/green]")
 
     elif command.startswith("/"):
         console.print(
@@ -77,30 +85,63 @@ def main() -> None:
     
     display_banner(settings)
 
+    history = ConversationHistory(
+        system_prompt=(
+            "You are Flint, an AI coding assistant. "
+            "Provide accurate and concise programming assistance."
+        )
+    )
+
     while True:
         try:
             user_input = get_user_input()
 
+            # Creating the context
+            messages = history.get_messages()
+            messages.append(
+                HumanMessage(content=user_input)
+            )
+
+            
             if not user_input:
                 continue
 
             if user_input.startswith("/"):
-                if not handle_command(user_input):
+                if not handle_command(user_input, history=history):
                     break
                 continue
+                
+            response_parts = []
 
             try:
-                response = model.invoke(user_input)
+                for text in stream_response(model, messages):
+                    console.print(
+                        text,
+                        end="",
+                        markup=False,
+                        highlight=False,
+                        soft_wrap=True,
+                    )
+
+                    response_parts.append(text)
+
+                console.print()
 
             except Exception:
+                console.print()
                 console.print(
-                    "Model request failed. Check your credentials "
-                    "and connection.",
+                    "Model request failed.",
                     style="red",
                 )
                 continue
+            
+            full_response = "".join(response_parts)
 
-            console.print(response.text, markup=False)
+            if full_response:
+                history.add_user_message(user_input)
+                history.add_ai_message(full_response)
+
+
 
         except (KeyboardInterrupt, EOFError):
             console.print()
