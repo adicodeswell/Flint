@@ -2,6 +2,7 @@ from rich.console import Console
 from rich.panel import Panel
 
 from flint.core.config import Settings
+from pydantic import ValidationError
 
 console = Console()
 
@@ -10,6 +11,8 @@ def display_banner(settings: Settings) -> None:
         Panel(
             "[bold cyan]Flint[/bold cyan] [dim]v0.1.0[/dim]\n"
             "Your AI coding assistant\n\n"
+            f"[cyan]Provider:[/cyan] {settings.flint_provider}\n"
+            f"[cyan]Model:[/cyan] {settings.flint_model}\n\n"
             "[dim]Type /help for available commands[/dim]",
             border_style="cyan",
             padding=(1, 2),
@@ -44,6 +47,28 @@ def handle_command(command: str) -> bool:
 
 
 def main() -> None:
+    try:
+        settings = Settings()
+        settings.get_api_key()
+
+    except ValidationError as error:
+        for issue in error.errors():
+            field = issue["loc"][0] if issue["loc"] else "settings"
+            console.print(
+                f"Configuration error [{field}]: {issue['msg']}",
+                style="red",
+                markup=False,
+            )
+        return
+
+    except ValueError as error:
+        console.print(
+            f"Configuration error: {error}",
+            style="red",
+            markup=False,
+        )
+        return
+    
     settings = Settings()
     settings.get_api_key()
     display_banner(settings)
