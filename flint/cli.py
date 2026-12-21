@@ -67,6 +67,13 @@ def main() -> None:
             markup=False,
         )
         return
+
+    except ImportError:
+            console.print(
+                "Required model integration is not installed.",
+                style="red",
+            )
+            return
     
     display_banner(settings)
 
@@ -99,12 +106,7 @@ def main() -> None:
             console.print()
             break
 
-        except ImportError:
-            console.print(
-                "Required model integration is not installed.",
-                style="red",
-            )
-            return
+        
 
     console.print("[dim]Goodbye![/dim]")
 
