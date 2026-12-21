@@ -3,19 +3,16 @@ from langchain_core.language_models.chat_models import BaseChatModel
 
 from flint.core.config import Settings
 
+PROVIDER_MAP = {
+    "google": "google_genai"
+}
 
 def create_model(settings: Settings) -> BaseChatModel:
 
-    # Supported providers
-    provider_map = {
-    "google": "google_genai",
-    "openai": "openai",
-    "anthropic": "anthropic",
-    "groq": "groq",
-    "ollama": "ollama"
-    }
+    
     # Get the selected provider
-    provider=provider_map.get(
+    provider=PROVIDER_MAP.get(
+        settings.flint_provider,
         settings.flint_provider
     )
 
@@ -29,13 +26,9 @@ def create_model(settings: Settings) -> BaseChatModel:
             base_url=settings.ollama_base_url,
         )
     # Initialize cloud providers
-    else:
-        model=init_chat_model(
+    
+    return init_chat_model(
             model=settings.flint_model,
             model_provider=provider,
             api_key=settings.get_api_key()
         )
-
-    # Return the initialized model
-    return model
-    pass

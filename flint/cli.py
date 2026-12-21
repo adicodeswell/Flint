@@ -1,9 +1,9 @@
+from pydantic import ValidationError
 from rich.console import Console
 from rich.panel import Panel
 
-from flint.core.config import Settings
-from pydantic import ValidationError
 
+from flint.core.config import Settings
 from flint.llm.factory import create_model
 
 console = Console()
@@ -82,13 +82,29 @@ def main() -> None:
                     break
                 continue
 
-            response = model.invoke(user_input)
+            try:
+                response = model.invoke(user_input)
+
+            except Exception:
+                console.print(
+                    "Model request failed. Check your credentials "
+                    "and connection.",
+                    style="red",
+                )
+                continue
 
             console.print(response.text, markup=False)
 
         except (KeyboardInterrupt, EOFError):
             console.print()
             break
+
+        except ImportError:
+            console.print(
+                "Required model integration is not installed.",
+                style="red",
+            )
+            return
 
     console.print("[dim]Goodbye![/dim]")
 
