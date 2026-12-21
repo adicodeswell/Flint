@@ -69,8 +69,6 @@ def main() -> None:
         )
         return
     
-    settings = Settings()
-    settings.get_api_key()
     display_banner(settings)
 
     while True:
