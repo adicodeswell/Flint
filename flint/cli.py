@@ -1,8 +1,10 @@
 from rich.console import Console
 from rich.panel import Panel
 
-console = Console()
+from flint.core.config import Settings
 
+console = Console()
+settings = Settings()
 
 def display_banner() -> None:
     console.print(
