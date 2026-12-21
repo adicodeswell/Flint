@@ -22,7 +22,7 @@ class ConversationHistory:
 
     def add_ai_message(self, message: str) -> None:
         self._messages.append(
-            HumanMessage(content=message)
+            AIMessage(content=message)
         )
         
 
@@ -30,4 +30,6 @@ class ConversationHistory:
         return self._messages.copy()
 
     def clear(self) -> None:
-        self._messages.clear()
+        self._messages = [
+            SystemMessage(content=self._system_prompt)
+        ]

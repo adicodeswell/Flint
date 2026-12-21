@@ -96,21 +96,23 @@ def main() -> None:
         try:
             user_input = get_user_input()
 
+            # if no user input then we just run the while loop again
+            if not user_input:
+                continue
+
+            # if user input starts with / then we handle that command
+            if user_input.startswith("/"):
+                if not handle_command(user_input, history=history):
+                    break
+                continue
+
             # Creating the context
             messages = history.get_messages()
             messages.append(
                 HumanMessage(content=user_input)
             )
 
-            
-            if not user_input:
-                continue
-
-            if user_input.startswith("/"):
-                if not handle_command(user_input, history=history):
-                    break
-                continue
-                
+            # Streaming
             response_parts = []
 
             try:
