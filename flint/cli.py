@@ -4,9 +4,8 @@ from rich.panel import Panel
 from flint.core.config import Settings
 
 console = Console()
-settings = Settings()
 
-def display_banner() -> None:
+def display_banner(settings: Settings) -> None:
     console.print(
         Panel(
             "[bold cyan]Flint[/bold cyan] [dim]v0.1.0[/dim]\n"
@@ -45,7 +44,9 @@ def handle_command(command: str) -> bool:
 
 
 def main() -> None:
-    display_banner()
+    settings = Settings()
+    settings.get_api_key()
+    display_banner(settings)
 
     while True:
         try:
