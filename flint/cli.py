@@ -4,6 +4,8 @@ from rich.panel import Panel
 from flint.core.config import Settings
 from pydantic import ValidationError
 
+from flint.llm.factory import create_model
+
 console = Console()
 
 def display_banner(settings: Settings) -> None:
@@ -40,16 +42,13 @@ def handle_command(command: str) -> bool:
             markup=False,
         )
 
-    else:
-        console.print(f"You entered: {command}", markup=False)
-
     return True
 
 
 def main() -> None:
     try:
         settings = Settings()
-        settings.get_api_key()
+        model = create_model(settings)
 
     except ValidationError as error:
         for issue in error.errors():
@@ -78,8 +77,14 @@ def main() -> None:
             if not user_input:
                 continue
 
-            if not handle_command(user_input):
-                break
+            if user_input.startswith("/"):
+                if not handle_command(user_input):
+                    break
+                continue
+
+            response = model.invoke(user_input)
+
+            console.print(response.text, markup=False)
 
         except (KeyboardInterrupt, EOFError):
             console.print()
