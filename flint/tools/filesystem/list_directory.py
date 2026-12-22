@@ -1,13 +1,5 @@
 from flint.core.workspace import Workspace
-
-
-IGNORED_DIRECTORIES = {
-    ".git",
-    ".venv",
-    "__pycache__",
-    "node_modules",
-    ".pytest_cache",
-}
+from flint.tools.filesystem.filters import is_ignored
 
 
 def list_directory(
@@ -16,7 +8,6 @@ def list_directory(
 ) -> list[str]:
 
     directory = workspace.resolve_path(path)
-
 
     relative_path = directory.relative_to(workspace.root)
 
@@ -29,8 +20,8 @@ def list_directory(
     if not directory.is_dir():
         raise NotADirectoryError(f"Not a directory: {path}")
 
-    directories: list[str] = []
-    files: list[str] = []
+    directories = []
+    files = []
 
     for item in directory.iterdir():
 
@@ -39,7 +30,6 @@ def list_directory(
 
         if item.is_dir():
             directories.append(item.name + "/")
-
         elif item.is_file():
             files.append(item.name)
 
@@ -47,11 +37,3 @@ def list_directory(
     files.sort(key=str.lower)
 
     return directories + files
-
-
-def is_ignored(name: str) -> bool:
-    return (
-        name in IGNORED_DIRECTORIES
-        or name == ".env"
-        or name.startswith(".env.")
-    )
