@@ -34,12 +34,6 @@ def search_files(
     if not directory.is_dir():
         raise NotADirectoryError(f"Not a directory: {path}")
 
-    # OS WALK - It recursively searches the directory
-    for root, dirs, files in os.walk(directory):
-        print(root)
-        print(dirs)
-        print(files)
-
     results = []
 
     if not case_sensitive:
@@ -66,29 +60,29 @@ def search_files(
 
             # Reading and searching each file
             try:
-                    relative = file.relative_to(workspace.root)
-                    file = workspace.resolve_path(str(relative))
+                relative = file.relative_to(workspace.root)
+                file = workspace.resolve_path(str(relative))
 
-                    if any(is_ignored(part) for part in
-                           file.relative_to(workspace.root).parts):
-                        continue
-                    
-                    if not file.is_file():
-                        continue
-                    
-                    if file.stat().st_size > MAX_FILE_SIZE:
-                        continue
-                    
-                    with file.open("rb") as f:
-                        data = f.read(MAX_FILE_SIZE + 1)
+                if any(is_ignored(part) for part in
+                        file.relative_to(workspace.root).parts):
+                    continue
+                
+                if not file.is_file():
+                    continue
+                
+                if file.stat().st_size > MAX_FILE_SIZE:
+                    continue
+                
+                with file.open("rb") as f:
+                    data = f.read(MAX_FILE_SIZE + 1)
 
-                    if len(data) > MAX_FILE_SIZE:
-                        continue
-                    
-                    if b"\x00" in data:
-                        continue
-                    
-                    lines = data.decode("utf-8").splitlines()
+                if len(data) > MAX_FILE_SIZE:
+                    continue
+                
+                if b"\x00" in data:
+                    continue
+                
+                lines = data.decode("utf-8").splitlines()
 
             except (OSError, UnicodeDecodeError):
                 continue
