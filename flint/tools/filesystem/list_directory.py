@@ -25,15 +25,15 @@ def list_directory(
 
     relative_path = directory.relative_to(workspace.root)
 
-    if any(part in IGNORED_DIRECTORIES for part in relative_path.parts):
-        raise PermissionError("Access to ignored directory denied")
-
+    if any(is_ignored(part) for part in relative_path.parts):
+        raise PermissionError("Access to ignored path denied")
+        
     directories: list[str] = []
     files: list[str] = []
 
     for item in directory.iterdir():
 
-        if item.is_symlink():
+        if item.is_symlink() or is_ignored(item.name):
             continue
 
         if item.name in IGNORED_DIRECTORIES:
@@ -52,3 +52,11 @@ def list_directory(
     files.sort(key=str.lower)
 
     return directories + files
+
+
+def is_ignored(name: str) -> bool:
+    return (
+        name in IGNORED_DIRECTORIES
+        or name == ".env"
+        or name.startswith(".env.")
+    )
