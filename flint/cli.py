@@ -2,12 +2,17 @@ from pydantic import ValidationError
 from rich.console import Console
 from rich.panel import Panel
 
-from langchain_core.messages import HumanMessage
+from pathlib import Path
+
+from flint.agent.graph import build_graph
+from flint.agent.prompts import SYSTEM_PROMPT
+from flint.agent.runner import run_turn
+
+from flint.core.workspace import Workspace
 
 from flint.core.config import Settings
 from flint.llm.factory import create_model
 from flint.memory.history import ConversationHistory
-from flint.llm.streaming import stream_response
 
 console = Console()
 
@@ -57,6 +62,10 @@ def main() -> None:
     try:
         settings = Settings()
         model = create_model(settings)
+        
+        workspace = Workspace(Path.cwd())
+        graph = build_graph(model, workspace)
+
 
     except ValidationError as error:
         for issue in error.errors():
@@ -68,7 +77,7 @@ def main() -> None:
             )
         return
 
-    except ValueError as error:
+    except (ValueError, NotImplementedError) as error:
         console.print(
             f"Configuration error: {error}",
             style="red",
@@ -86,71 +95,38 @@ def main() -> None:
     display_banner(settings)
 
     history = ConversationHistory(
-        system_prompt=(
-            "You are Flint, an AI coding assistant. "
-            "Provide accurate and concise programming assistance."
-        )
+        SYSTEM_PROMPT
     )
 
     while True:
-        try:
-            user_input = get_user_input()
 
-            # if no user input then we just run the while loop again
+        try:
+        
+            user_input = get_user_input()
+    
             if not user_input:
                 continue
-
-            # if user input starts with / then we handle that command
+            
             if user_input.startswith("/"):
-                if not handle_command(user_input, history=history):
+            
+                if not handle_command(user_input, history):
                     break
-                continue
-
-            # Creating the context
-            messages = history.get_messages()
-            messages.append(
-                HumanMessage(content=user_input)
-            )
-
-            # Streaming
-            response_parts = []
-
-            try:
-                for text in stream_response(model, messages):
-                    console.print(
-                        text,
-                        end="",
-                        markup=False,
-                        highlight=False,
-                        soft_wrap=True,
-                    )
-
-                    response_parts.append(text)
-
-                console.print()
-
-            except Exception:
-                console.print()
-                console.print(
-                    "Model request failed.",
-                    style="red",
-                )
+                
                 continue
             
-            full_response = "".join(response_parts)
-
-            if full_response:
-                history.add_user_message(user_input)
-                history.add_ai_message(full_response)
-
-
-
+            run_turn(
+                graph,
+                history,
+                user_input,
+                console,
+            )
+    
         except (KeyboardInterrupt, EOFError):
+        
             console.print()
             break
-
         
-
+    
     console.print("[dim]Goodbye![/dim]")
 
 
